@@ -13,6 +13,10 @@ To preview, run `python3 -m http.server` here and open http://localhost:8000. Vi
 
 Settings > Pages > Deploy from a branch > `main` / `(root)`.
 
+## Automatic upload to FTP
+
+`.github/workflows/deploy-ftp.yml` uploads the site by encrypted FTP on every change to `main`. It needs four repository secrets (Settings > Secrets and variables > Actions): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` and `FTP_FOLDER`. It stops if the folder already holds a different site. Files removed here stay on the server until you delete them there. A new top-level file must be added to the `cp` line in the workflow.
+
 ## Still to do
 
 - [ ] Contact form: put a form service address in `FORM_ENDPOINT` at the top of `main.js`. Until then, visitors see an Instagram message card.

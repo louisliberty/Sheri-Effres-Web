@@ -1,0 +1,80 @@
+# Uploads the site to the FTP server for sherieffres.com whenever main changes.
+# Needs four repository secrets: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_FOLDER.
+# Files are added or replaced; extra files on the server are left alone.
+# It stops if the folder already holds a different site.
+name: Upload to sherieffres.com
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      replace_other_site:
+        description: Upload even if the folder already holds a different site
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ftp-upload
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_FOLDER: ${{ secrets.FTP_FOLDER }}
+      REPLACE: ${{ inputs.replace_other_site }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Upload over encrypted FTP
+        run: |
+          for name in FTP_SERVER FTP_USERNAME LFTP_PASSWORD FTP_FOLDER; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Nothing was uploaded. Add the ${name/LFTP/FTP} secret under Settings > Secrets and variables > Actions."
+              exit 0
+            fi
+          done
+
+          command -v lftp >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq lftp; }
+
+          # Only the website's own files go to the server.
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -R index.html styles.css main.js favicon.svg robots.txt sheri-effres-resume.pdf img fonts "$RUNNER_TEMP/site/"
+
+          connect() {
+            echo 'set cmd:fail-exit true'
+            echo 'set net:max-retries 3'
+            echo 'set net:timeout 30'
+            echo 'set ftp:ssl-force true'
+            echo 'set ftp:ssl-protect-data true'
+            printf 'open --env-password --user "%s" "%s"\n' "$FTP_USERNAME" "$FTP_SERVER"
+            printf 'cd "%s"\n' "$FTP_FOLDER"
+          }
+
+          # Look before uploading: is another site already in this folder?
+          { connect; echo 'cls -1'; } > "$RUNNER_TEMP/list.lftp"
+          lftp -f "$RUNNER_TEMP/list.lftp" > "$RUNNER_TEMP/files.txt"
+          other=""
+          if grep -qx 'index.php' "$RUNNER_TEMP/files.txt"; then other="index.php"; fi
+          if grep -qx 'index.html' "$RUNNER_TEMP/files.txt"; then
+            { connect; printf 'get index.html -o "%s"\n' "$RUNNER_TEMP/current.html"; } > "$RUNNER_TEMP/get.lftp"
+            lftp -f "$RUNNER_TEMP/get.lftp"
+            grep -q '<title>Sheri Effres' "$RUNNER_TEMP/current.html" || other="index.html"
+          fi
+          if [ -n "$other" ] && [ "$REPLACE" != "true" ]; then
+            echo "::error::Nothing was uploaded. FTP_FOLDER already holds a different site ($other). Check that the folder is the one for sherieffres.com."
+            exit 1
+          fi
+
+          { connect; printf 'mirror --reverse --verbose --no-perms "%s" .\n' "$RUNNER_TEMP/site"; } > "$RUNNER_TEMP/upload.lftp"
+          lftp -f "$RUNNER_TEMP/upload.lftp"
+          echo "Upload finished."
