@@ -17,6 +17,7 @@ Settings > Pages > Deploy from a branch > `main` / `(root)`.
 
 - [ ] Contact form: put a form service address in `FORM_ENDPOINT` at the top of `main.js`. Until then, visitors see an Instagram message card.
 - [ ] Outdoor Dining Only: add the video link and a proper still (`img/outdoor.jpg` is cropped from the poster).
+- [ ] "Age Gap Couple: The Proposal" opens on YouTube because embedding is off for it. Turn on "Allow embedding" in YouTube Studio, then add `data-video="youtube:762bcnE5yxs" data-tall` to its link in `index.html`.
 - [ ] Third award-winning film: name, laurels and a row in the "Her own films" list.
 - [ ] Full-size headshots (current files are 500 x 750) and a Kevin still that shows Sheri.
 - [ ] Confirm whether weight and Financial Core stay on the resume PDF.
