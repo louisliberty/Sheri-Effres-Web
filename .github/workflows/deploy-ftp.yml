@@ -123,6 +123,7 @@ jobs:
         run: |
           host="${FTP_SERVER#*://}"; host="${host%%[:/]*}"
           ip="$(getent ahostsv4 "$host" | awk 'NR==1{print $1}')"
+          curl -sS -m 20 -o /dev/null -w 'http answer: %{http_code} %{redirect_url}\n' --resolve "sherieffres.com:80:$ip" http://sherieffres.com/ || true
           page="$(curl -sS -m 20 --resolve "sherieffres.com:80:$ip" http://sherieffres.com/ || true)"
           if grep -q '<title>Sheri Effres' <<<"$page"; then
             echo "HostGator has the site ready for sherieffres.com."
