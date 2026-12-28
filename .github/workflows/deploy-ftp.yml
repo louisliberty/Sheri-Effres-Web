@@ -77,4 +77,22 @@ jobs:
 
           { connect; printf 'mirror --reverse --verbose --no-perms "%s" .\n' "$RUNNER_TEMP/site"; } > "$RUNNER_TEMP/upload.lftp"
           lftp -f "$RUNNER_TEMP/upload.lftp"
-          echo "Upload finished."
+
+          # Read every file back, compare it, and resend any that arrived damaged.
+          cd "$RUNNER_TEMP/site"
+          for try in 1 2 3 4 5; do
+            check="$RUNNER_TEMP/check-$try"
+            mkdir -p "$check/img" "$check/fonts"
+            { connect; find . -type f -printf '%P\n' | while read -r f; do printf 'get "%s" -o "%s"\n' "$f" "$check/$f"; done; } > "$RUNNER_TEMP/check.lftp"
+            lftp -f "$RUNNER_TEMP/check.lftp"
+            find . -type f -printf '%P\n' | while read -r f; do cmp -s "$f" "$check/$f" || echo "$f"; done > "$RUNNER_TEMP/bad.txt"
+            if [ ! -s "$RUNNER_TEMP/bad.txt" ]; then
+              echo "Upload finished. Every file on the server matches."
+              exit 0
+            fi
+            echo "Resending: $(tr '\n' ' ' < "$RUNNER_TEMP/bad.txt")"
+            { connect; while read -r f; do printf 'put "%s" -o "%s"\n' "$f" "$f"; done < "$RUNNER_TEMP/bad.txt"; } > "$RUNNER_TEMP/resend.lftp"
+            lftp -f "$RUNNER_TEMP/resend.lftp"
+          done
+          echo "::error::Some files still don't match after 5 tries: $(tr '\n' ' ' < "$RUNNER_TEMP/bad.txt")"
+          exit 1
