@@ -64,7 +64,7 @@ jobs:
 
           # Only the website's own files go to the server.
           mkdir -p "$RUNNER_TEMP/site"
-          cp -R index.html styles.css main.js favicon.svg robots.txt sheri-effres-resume.pdf img fonts "$RUNNER_TEMP/site/"
+          cp -R index.html styles.css main.js favicon.svg robots.txt sitemap.xml .htaccess sheri-effres-resume.pdf img fonts "$RUNNER_TEMP/site/"
 
           connect() {
             echo 'set cmd:fail-exit true'
@@ -91,6 +91,18 @@ jobs:
             { connect; printf 'get index.html -o "%s"\n' "$RUNNER_TEMP/current.html"; } > "$RUNNER_TEMP/get.lftp"
             lftp -f "$RUNNER_TEMP/get.lftp"
             grep -q '<title>Sheri Effres' "$RUNNER_TEMP/current.html" || other="index.html"
+          fi
+          # Don't replace server settings that HostGator or someone else put in .htaccess.
+          { connect; echo 'cls -1 -a'; } > "$RUNNER_TEMP/hidden.lftp"
+          lftp -f "$RUNNER_TEMP/hidden.lftp" > "$RUNNER_TEMP/hidden.txt"
+          if grep -qx '.htaccess' "$RUNNER_TEMP/hidden.txt"; then
+            { connect; printf 'get .htaccess -o "%s"\n' "$RUNNER_TEMP/current.htaccess"; } > "$RUNNER_TEMP/get2.lftp"
+            lftp -f "$RUNNER_TEMP/get2.lftp"
+            if ! grep -q 'managed in GitHub' "$RUNNER_TEMP/current.htaccess"; then
+              echo "::error::Nothing was uploaded. The server already has its own .htaccess:"
+              cat "$RUNNER_TEMP/current.htaccess"
+              exit 1
+            fi
           fi
           if [ -n "$other" ] && [ "$REPLACE" != "true" ]; then
             echo "::error::Nothing was uploaded. FTP_FOLDER already holds a different site ($other). Check that the folder is the one for sherieffres.com."
@@ -132,3 +144,8 @@ jobs:
           else
             echo "::warning::The files uploaded, but HostGator isn't showing them for sherieffres.com yet."
           fi
+          for url in http://sherieffres.com/ https://sherieffres.com/ http://www.sherieffres.com/ https://www.sherieffres.com/img/headshot.jpg; do
+            curl -sS -m 20 -o /dev/null -w "$url: %{http_code} %{redirect_url}\n" \
+              --resolve "sherieffres.com:80:$ip" --resolve "sherieffres.com:443:$ip" \
+              --resolve "www.sherieffres.com:80:$ip" --resolve "www.sherieffres.com:443:$ip" "$url" || true
+          done

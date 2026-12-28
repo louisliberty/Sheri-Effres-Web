@@ -25,4 +25,3 @@ Settings > Pages > Deploy from a branch > `main` / `(root)`.
 - [ ] Third award-winning film: name, laurels and a row in the "Her own films" list.
 - [ ] Full-size headshots (current files are 500 x 750) and a Kevin still that shows Sheri.
 - [ ] Confirm whether weight and Financial Core stay on the resume PDF.
-- [ ] Once the domain is bought: add the canonical link, `og:url`, `og:image`, the JSON-LD `url` and `image`, and a sitemap.

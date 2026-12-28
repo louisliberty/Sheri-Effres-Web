@@ -1,0 +1,6 @@
+# Sheri Effres website (managed in GitHub)
+# Send www.sherieffres.com to https://sherieffres.com
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.sherieffres\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^(.*)$ https://sherieffres.com/$1 [R=301,L]
