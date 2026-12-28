@@ -1,0 +1,23 @@
+# Sheri Effres website
+
+One-page static site. There is no build step: any static host can serve this folder as it is.
+
+- `index.html`: all page content
+- `styles.css`, `main.js`: design and behavior
+- `img/`, `fonts/`: photos, thumbnails and self-hosted fonts
+- `sheri-effres-resume.pdf`: linked from every Resume button. Replace it under the same name to update it.
+
+To preview, run `python3 -m http.server` here and open http://localhost:8000. Videos need a web address, so they may not play if you open the file directly.
+
+## Put it online with GitHub Pages
+
+Settings > Pages > Deploy from a branch > `main` / `(root)`.
+
+## Still to do
+
+- [ ] Contact form: put a form service address in `FORM_ENDPOINT` at the top of `main.js`. Until then, visitors see an Instagram message card.
+- [ ] Outdoor Dining Only: add the video link and a proper still (`img/outdoor.jpg` is cropped from the poster).
+- [ ] Third award-winning film: name, laurels and a row in the "Her own films" list.
+- [ ] Full-size headshots (current files are 500 x 750) and a Kevin still that shows Sheri.
+- [ ] Confirm whether weight and Financial Core stay on the resume PDF.
+- [ ] Once the domain is bought: add the canonical link, `og:url`, `og:image`, the JSON-LD `url` and `image`, and a sitemap.
