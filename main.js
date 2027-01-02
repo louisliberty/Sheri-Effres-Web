@@ -35,7 +35,7 @@ function tabs(selector, show) {
     });
   });
 }
-tabs('.ctab', t => $$('table.cl').forEach(p => p.hidden = p.dataset.c !== t.dataset.c));
+tabs('.ctab', t => $$('.cgrp').forEach(p => p.classList.toggle('on', p.id === 'c-' + t.dataset.c)));
 
 // Videos play on the page; without JavaScript the links still open the platform.
 const box = $('#vbox'), frame = $('#vframe');

@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Upload over encrypted FTP
         run: |
@@ -64,7 +65,11 @@ jobs:
 
           # Only the website's own files go to the server.
           mkdir -p "$RUNNER_TEMP/site"
-          cp -R index.html styles.css main.js favicon.svg robots.txt sitemap.xml .htaccess sheri-effres-resume.pdf img fonts "$RUNNER_TEMP/site/"
+          cp -R index.html styles.css main.js favicon.svg robots.txt sitemap.xml llms.txt 404.html favicon.ico apple-touch-icon.png .htaccess sheri-effres-resume.pdf img fonts "$RUNNER_TEMP/site/"
+
+          # The sitemap date is the day the page last changed.
+          day="$(git log -1 --format=%cs -- index.html)"
+          sed -i "s#<lastmod>[^<]*</lastmod>#<lastmod>$day</lastmod>#" "$RUNNER_TEMP/site/sitemap.xml"
 
           connect() {
             echo 'set cmd:fail-exit true'
@@ -131,21 +136,33 @@ jobs:
           echo "::error::Some files still don't match after 5 tries: $(tr '\n' ' ' < "$RUNNER_TEMP/bad.txt")"
           exit 1
 
-      - name: See whether HostGator serves the site from that folder
+      - name: Check the live site
         run: |
           host="${FTP_SERVER#*://}"; host="${host%%[:/]*}"
           ip="$(getent ahostsv4 "$host" | awk 'NR==1{print $1}')"
-          curl -sS -m 20 -o /dev/null -w 'http answer: %{http_code} %{redirect_url}\n' --resolve "sherieffres.com:80:$ip" http://sherieffres.com/ || true
-          page="$(curl -sS -m 20 --resolve "sherieffres.com:80:$ip" http://sherieffres.com/ || true)"
-          echo "page title: $(tr '\n' ' ' <<<"$page" | grep -oiE '<title>[^<]*' | head -n1 | cut -c1-120)"
-          echo "page size: ${#page}"
-          if grep -q '<title>Sheri Effres' <<<"$page"; then
-            echo "HostGator has the site ready for sherieffres.com."
-          else
-            echo "::warning::The files uploaded, but HostGator isn't showing them for sherieffres.com yet."
-          fi
-          for url in http://sherieffres.com/ https://sherieffres.com/ http://www.sherieffres.com/ https://www.sherieffres.com/img/headshot-green-sweater.jpg; do
-            curl -sS -m 20 -o /dev/null -w "$url: %{http_code} %{redirect_url}\n" \
-              --resolve "sherieffres.com:80:$ip" --resolve "sherieffres.com:443:$ip" \
-              --resolve "www.sherieffres.com:80:$ip" --resolve "www.sherieffres.com:443:$ip" "$url" || true
+          tmp=sherieffres.com.wrk.wic.temporary.site
+          get() { curl -sS -m 20 --resolve "*:80:$ip" --resolve "*:443:$ip" "$@"; }
+          bad=0
+          check() {
+            got="$(get -o /dev/null -w '%{http_code} %{redirect_url}' "$1" || true)"
+            if [ "$got" = "$2" ]; then echo "ok    $1 -> $got"; else echo "WRONG $1 -> $got (expected $2)"; bad=1; fi
+          }
+          home=https://sherieffres.com/
+          check "$home" "200 "
+          check "${home}index.html" "301 $home"
+          check http://sherieffres.com/ "301 $home"
+          check http://sherieffres.com/index.html "301 $home"
+          check http://www.sherieffres.com/robots.txt "301 ${home}robots.txt"
+          check https://www.sherieffres.com/ "301 $home"
+          check "http://$tmp/" "301 $home"
+          check "https://$tmp/" "301 $home"
+          check "http://www.$tmp/" "301 $home"
+          check "${home}no-such-page" "404 "
+          for f in robots.txt sitemap.xml llms.txt favicon.ico apple-touch-icon.png sheri-effres-resume.pdf img/headshot-blue-sweater-700.webp; do check "$home$f" "200 "; done
+          for u in "$home" "${home}styles.css" "${home}img/reel-640.webp" "${home}no-such-page"; do
+            echo "headers $u"; get -o /dev/null -D - "$u" | grep -iE '^(content-type|cache-control|strict-transport-security|server|x-proxy|x-server-cache):' || true
           done
+          get "${home}no-such-page" | grep -q 'Go to the home page' || { echo "WRONG the 404 page isn't ours"; bad=1; }
+          get "$home" | grep -q '<title>Sheri Effres' || { echo "WRONG the home page isn't the site"; bad=1; }
+          if [ "$bad" = 1 ]; then echo "::error::The files uploaded, but a check of the live site failed. See the WRONG lines."; exit 1; fi
+          echo "All live checks passed."

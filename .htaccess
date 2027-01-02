@@ -1,6 +1,41 @@
 # Sheri Effres website (managed in GitHub)
-# Send www.sherieffres.com to https://sherieffres.com
+
+AddDefaultCharset UTF-8
+AddCharset UTF-8 .css .js .svg .txt .xml
+ErrorDocument 404 /404.html
+
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+</IfModule>
+
 RewriteEngine On
-RewriteCond %{HTTP_HOST} ^www\.sherieffres\.com$ [NC]
-RewriteCond %{REQUEST_URI} !^/\.well-known/
-RewriteRule ^(.*)$ https://sherieffres.com/$1 [R=301,L]
+
+# Leave certificate renewal checks alone
+RewriteRule ^\.well-known/ - [L]
+
+# /index.html goes to the home page
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^index\.html$ https://sherieffres.com/ [R=301,L]
+
+# www and HostGator's temporary addresses go to sherieffres.com
+RewriteCond %{HTTP_HOST} ^www\.sherieffres\.com$ [NC,OR]
+RewriteCond %{HTTP_HOST} ^(www\.)?sherieffres\.com\.wrk\.wic\.temporary\.site$ [NC]
+RewriteRule ^ https://sherieffres.com%{REQUEST_URI} [R=301,L]
+
+# http goes to https
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://sherieffres.com%{REQUEST_URI} [R=301,L]
+
+<IfModule mod_headers.c>
+  # Browsers use https for a day at a time
+  Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
+
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(css|js|woff2|jpe?g|png|webp|avif|svg|ico|pdf)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
