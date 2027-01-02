@@ -209,6 +209,7 @@ form[hidden],.note[hidden]{display:none}
 .vframe iframe{width:100%;height:100%;border:0;display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 picture{display:contents}
+picture source{display:none}
 .sr,.js .cgrp h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cgrp{position:relative}
 .cgrp + .cgrp{margin-top:30px}
