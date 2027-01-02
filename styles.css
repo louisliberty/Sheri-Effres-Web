@@ -173,7 +173,7 @@ footer a{text-decoration:none;color:#c3d8da}
  .card img{display:none}
  td{font-size:14.5px;padding:11px 6px}
  td:nth-child(2){width:auto}
- .aimg .stick{right:10px}
+ .aimg .stick{right:10px;bottom:20px;font-size:17px;max-width:160px;padding:11px 14px}
  .facts{grid-template-columns:1fr}
  .frow{grid-template-columns:1fr}
  form,.note{padding:24px 18px}
