@@ -144,7 +144,7 @@ jobs:
           else
             echo "::warning::The files uploaded, but HostGator isn't showing them for sherieffres.com yet."
           fi
-          for url in http://sherieffres.com/ https://sherieffres.com/ http://www.sherieffres.com/ https://www.sherieffres.com/img/headshot.jpg; do
+          for url in http://sherieffres.com/ https://sherieffres.com/ http://www.sherieffres.com/ https://www.sherieffres.com/img/headshot-green-sweater.jpg; do
             curl -sS -m 20 -o /dev/null -w "$url: %{http_code} %{redirect_url}\n" \
               --resolve "sherieffres.com:80:$ip" --resolve "sherieffres.com:443:$ip" \
               --resolve "www.sherieffres.com:80:$ip" --resolve "www.sherieffres.com:443:$ip" "$url" || true
