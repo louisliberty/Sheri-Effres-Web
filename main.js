@@ -35,7 +35,6 @@ function tabs(selector, show) {
     });
   });
 }
-tabs('.tab', t => $$('#watch .panel').forEach(p => p.hidden = p.id !== t.dataset.p));
 tabs('.ctab', t => $$('table.cl').forEach(p => p.hidden = p.dataset.c !== t.dataset.c));
 
 // Videos play on the page; without JavaScript the links still open the platform.
@@ -50,7 +49,7 @@ $$('[data-video]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
   const [kind, id] = a.dataset.video.split(':'), [label, src] = players[kind];
   const row = a.closest('.film');
-  const title = (a.querySelector('.ttl') || (row || a).querySelector('b')).textContent;
+  const title = (row || a).querySelector('b').textContent;
   const f = document.createElement('iframe');
   f.src = src(id);
   f.title = title;
